@@ -10,32 +10,44 @@ import space_invaders.sprites.Alien;
 import space_invaders.sprites.Player;
 import space_invaders.sprites.Shot;
 
+import javax.swing.*;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class BoardBlackTest {
 
+    static Board crearBoard() throws Exception {
+        AtomicReference<Board> ref = new AtomicReference<>();
+
+        // Crear el tablero en el hilo de Swing y detener el ciclo de juego
+        SwingUtilities.invokeAndWait(() -> {
+            Board board = new Board();
+            board.getTimer().stop();
+            ref.set(board);
+        });
+
+        return ref.get();
+    }
+
     @Nested
     public class GameInitStandardTests {
 
         @Test
         @DisplayName("CN-59")
-        public void creacionBoard() {
-            Board board = new Board();
+        public void creacionBoard() throws Exception {
+            Board board = crearBoard();
             assertNotNull(board, "El tablero debe crearse correctamente");
         }
 
         @Test
         @DisplayName("CN-60")
         public void BVT_gameInit_jugadorYDisparo_inicializados() throws Exception {
-            Board board = new Board();
-            Method init = Board.class.getDeclaredMethod("gameInit");
-            init.setAccessible(true);
-            init.invoke(board);
+            Board board = crearBoard();
 
             boolean inicializacionCorrecta = board.getPlayer() != null && board.getShot() != null;
             assertTrue(inicializacionCorrecta, "El jugador y el disparo deben estar inicializados tras gameInit");
@@ -62,10 +74,7 @@ public class BoardBlackTest {
         @ParameterizedTest(name = "{0}: Alien pos {1} -> Esperado X:{2} Y:{3}")
         @MethodSource("data")
         public void BVT_gameInit_posicionAliensParametrizada(String id, int alienIndex, int expectedX, int expectedY) throws Exception {
-            Board board = new Board();
-            Method init = Board.class.getDeclaredMethod("gameInit");
-            init.setAccessible(true);
-            init.invoke(board);
+            Board board = crearBoard();
 
             List<Alien> aliens = board.getAliens();
             Alien targetAlien = aliens.get(alienIndex);
@@ -90,7 +99,7 @@ public class BoardBlackTest {
         @ParameterizedTest(name = "{0}: Offset muertes {1} -> Sigue jugando: {2}")
         @MethodSource("data")
         public void BVT_update_condicionDeVictoria(String id, int offset, boolean expectedInGame, String expectedMessage) throws Exception {
-            Board board = new Board();
+            Board board = crearBoard();
 
             board.setInGame(true);
             board.setMessage("");
@@ -133,7 +142,7 @@ public class BoardBlackTest {
         public void BVT_updateAliens_movimientoYLimites(String id, String testName, int startX, int startY, int initialDirection,
                                                         int expectedDirection, boolean expectDrop,
                                                         boolean expectedInGame, String expectedMessage) throws Exception {
-            Board board = new Board();
+            Board board = crearBoard();
 
             List<Alien> aliens = new ArrayList<>();
             Alien testAlien = new Alien(startX, startY);
@@ -189,8 +198,8 @@ public class BoardBlackTest {
         @ParameterizedTest(name = "{0}: {1}")
         @MethodSource("data")
         public void updateBombColisiones(String id, String testName, int bombStartX, int bombStartY, int playerX, int playerY,
-                                             boolean expectedBombDestroyed, boolean expectedPlayerDying, boolean expectMoveDown) throws Exception {
-            Board board = new Board();
+                                         boolean expectedBombDestroyed, boolean expectedPlayerDying, boolean expectMoveDown) throws Exception {
+            Board board = crearBoard();
 
             Player player = new Player();
             player.setX(playerX);
@@ -246,9 +255,9 @@ public class BoardBlackTest {
         @ParameterizedTest(name = "{0}: {1}")
         @MethodSource("data")
         public void updateShotsColisiones(String id, String testName, int shotStartX, int shotStartY, int alienX, int alienY,
-                                              boolean expectedShotDying, boolean expectedAlienDying,
-                                              boolean expectDeathsIncrement, boolean expectMoveUp) throws Exception {
-            Board board = new Board();
+                                          boolean expectedShotDying, boolean expectedAlienDying,
+                                          boolean expectDeathsIncrement, boolean expectMoveUp) throws Exception {
+            Board board = crearBoard();
 
             Alien alien = new Alien(alienX, alienY);
             alien.setDying(false);
