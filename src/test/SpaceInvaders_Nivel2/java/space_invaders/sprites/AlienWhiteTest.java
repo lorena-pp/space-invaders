@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class AliensWhiteTest {
+public class AlienWhiteTest {
 
     public static final int X_MIN = Commons.BORDER_LEFT;
     public static final int X_MIN_MENOS = X_MIN - 1;

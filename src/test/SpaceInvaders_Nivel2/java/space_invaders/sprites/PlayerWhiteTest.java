@@ -69,11 +69,11 @@ public class PlayerWhiteTest {
         Player player = new Player();
 
         player.setX(Commons.BOARD_WIDTH / 2);
-        player.dx = AliensWhiteTest.MOV_IZQ;
+        player.dx = AlienWhiteTest.MOV_IZQ;
 
         player.act();
 
-        assertEquals(Commons.BOARD_WIDTH / 2 + AliensWhiteTest.MOV_IZQ, player.getX());
+        assertEquals(Commons.BOARD_WIDTH / 2 + AlienWhiteTest.MOV_IZQ, player.getX());
     }
 
     @Test
@@ -81,11 +81,11 @@ public class PlayerWhiteTest {
         Player player = new Player();
 
         player.setX(2);
-        player.dx = AliensWhiteTest.MOV_IZQ;
+        player.dx = AlienWhiteTest.MOV_IZQ;
 
         player.act();
 
-        assertEquals(AliensWhiteTest.X_MIN, player.getX());
+        assertEquals(AlienWhiteTest.X_MIN, player.getX());
     }
 
     @Test
@@ -93,11 +93,11 @@ public class PlayerWhiteTest {
         Player player = new Player();
 
         player.setX(Commons.BOARD_WIDTH * 2 * Commons.PLAYER_WIDTH);
-        player.dx = AliensWhiteTest.MOV_DER;
+        player.dx = AlienWhiteTest.MOV_DER;
 
         player.act();
 
-        assertEquals(AliensWhiteTest.X_MAX - 2 - Commons.PLAYER_WIDTH, player.getX());
+        assertEquals(AlienWhiteTest.X_MAX - 2 - Commons.PLAYER_WIDTH, player.getX());
     }
 
     @Test
