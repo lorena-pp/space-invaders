@@ -125,8 +125,8 @@ public class BoardBlackTest {
     public class UpdateAliensParameterizedTest {
 
         public static Stream<Arguments> data() {
-            int BORDER_LEFT = Commons.BORDER_LEFT;
-            int BORDER_RIGHT = Commons.BORDER_RIGHT;
+            int BORDER_LEFT = Board.X_MIN;
+            int BORDER_RIGHT = Board.X_MAX;
             int GROUND_LIMIT = Commons.GROUND - Commons.ALIEN_HEIGHT;
 
             return Stream.of(
