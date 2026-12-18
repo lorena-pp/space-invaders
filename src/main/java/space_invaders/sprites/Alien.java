@@ -48,7 +48,7 @@ public class Alien extends Sprite {
 
          if (x > Board.X_MAX){ // Cambiado Commons.BOARD_WIDTH a X_MAX (328)
              this.x = Board.X_MAX;
-         } else if (x < Board.X_MIN){ // Cambiado 0 por X_MIN (5) y cambiado de un if independiente a un else-if
+         } else if (x < Board.X_MIN){ // Cambiado 0 por X_MIN (5) y cambiado de un if independiente a un else if
              this.x = Board.X_MIN;
          } else { // Incluido el caso en el que no se salga de los bordes
              this.x = x;
