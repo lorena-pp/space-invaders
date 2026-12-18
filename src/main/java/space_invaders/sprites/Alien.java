@@ -1,7 +1,6 @@
 package space_invaders.sprites;
 
 import main.Board;
-import main.Commons;
 
 import javax.swing.ImageIcon;
 

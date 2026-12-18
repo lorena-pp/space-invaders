@@ -125,15 +125,15 @@ public class BoardBlackTest {
     public class UpdateAliensParameterizedTest {
 
         public static Stream<Arguments> data() {
-            int BORDER_LEFT = Board.X_MIN;
-            int BORDER_RIGHT = Board.X_MAX;
+            int BORDER_LEFT = Commons.BORDER_LEFT;
+            int BORDER_RIGHT = Commons.BORDER_RIGHT;
             int GROUND_LIMIT = Commons.GROUND - Commons.ALIEN_HEIGHT;
 
             return Stream.of(
                     Arguments.of("CN-68", "Nominal: Movimiento normal derecha", 100, 50, 1, 1, false, true, ""),
                     Arguments.of("CN-69", "Borde Derecho: Invierte y baja", BORDER_RIGHT, 50, 1, -1, true, true, ""),
                     Arguments.of("CN-70", "Borde Izquierdo: Invierte y baja", BORDER_LEFT, 50, -1, 1, true, true, ""),
-                    Arguments.of("CN-71", "Límite Inferior: en el límite, sin invasión", 100, GROUND_LIMIT, 1, 1, false, false, "Invasion!")
+                    Arguments.of("CN-71", "Límite Inferior: Invasión", 100, GROUND_LIMIT, 1, 1, false, false, "Invasion!")
             );
         }
 
@@ -184,8 +184,13 @@ public class BoardBlackTest {
             int P_Y = GROUND_LIMIT - 30;
 
             return Stream.of(
+                    // REGLA 1 (Nominal): La bomba cae libremente sin chocar.
                     Arguments.of("CN-72", "Regla 1: Bomba libre desciende", 50, P_Y - 50, P_X, P_Y, false, false, true),
+
+                    // REGLA 2 (Borde Suelo): La bomba toca exactamente el límite inferior.
                     Arguments.of("CN-73", "Regla 2: Bomba choca con el suelo", 50, GROUND_LIMIT, P_X, P_Y, true, false, false),
+
+                    // REGLA 3 (Borde Player): La bomba solapa con la posición del jugador.
                     Arguments.of("CN-74", "Regla 3: Bomba impacta al jugador", P_X, P_Y, P_X, P_Y, false, true, false)
             );
         }
@@ -239,16 +244,18 @@ public class BoardBlackTest {
             int A_Y = 100;
 
             return Stream.of(
-                    Arguments.of("CN-75", "Regla 1: Disparo libre asciende", A_X + 50, A_Y + 50, A_X, A_Y, false, false, false, true),
-                    Arguments.of("CN-76", "Regla 2: Disparo sale del tablero", A_X, TOP_LIMIT, A_X, A_Y, true, false, false, false),
-                    Arguments.of("CN-77", "Regla 3: Disparo impacta al alien", A_X, A_Y, A_X, A_Y, true, true, true, false)
+                    Arguments.of("CN-75", "Regla 1: Disparo libre asciende", A_X + 50, A_Y + 50, A_X, A_Y, true, false, false, true),
+
+                    Arguments.of("CN-76", "Regla 2: Disparo sale del tablero", A_X, TOP_LIMIT, A_X, A_Y, false, false, false, false),
+
+                    Arguments.of("CN-77", "Regla 3: Disparo impacta al alien", A_X, A_Y, A_X, A_Y, false, true, true, false)
             );
         }
 
         @ParameterizedTest(name = "{0}: {1}")
         @MethodSource("data")
         public void updateShotsColisiones(String id, String testName, int shotStartX, int shotStartY, int alienX, int alienY,
-                                          boolean expectedShotDying, boolean expectedAlienDying,
+                                          boolean expectedShotVisibility, boolean expectedAlienDying,
                                           boolean expectDeathsIncrement, boolean expectMoveUp) throws Exception {
             Board board = crearBoard();
 
@@ -259,7 +266,7 @@ public class BoardBlackTest {
             aliens.add(alien);
             board.setAliens(aliens);
 
-            Shot shot = new Shot(shotStartX, shotStartY);
+            Shot shot = new Shot(shotStartX, shotStartY + 1);
             shot.setDying(false);
             board.setShot(shot);
 
@@ -275,8 +282,8 @@ public class BoardBlackTest {
             assertEquals(expectedAlienDying, alien.isDying(),
                     "El estado isDying del alien no coincide con la regla de colisión");
 
-            assertEquals(expectedShotDying, shot.isDying(),
-                    "El estado isDying del disparo no coincide con la regla");
+            assertEquals(expectedShotVisibility, shot.isVisible(),
+                    "La visiblidad del disparo no coincide con la regla");
 
             if (expectDeathsIncrement) {
                 assertEquals(1, actualDeaths, "El contador de muertes (deaths) no se incrementó tras el impacto");

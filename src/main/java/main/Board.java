@@ -349,7 +349,7 @@ public class Board extends JPanel {
                 int alienY = alien.getY();
 
                 if (alien.isVisible() && this.shot.isVisible()) {
-                    if (shotX >= (alienX)
+                    if (shotX >= alienX
                             && shotX <= (alienX + Commons.ALIEN_WIDTH)
                             && shotY >= (alienY)
                             && shotY <= (alienY + Commons.ALIEN_HEIGHT)) {
@@ -366,11 +366,10 @@ public class Board extends JPanel {
             int y = this.shot.getY();
             y -= Commons.SHOT_SPEED;
 
-            if (y < 0) {
-                this.shot.die(); //CAMBIADO "deaths++" POR "this.shot.die()"
+            if (y <= 0) { // CAMBIO: < por <= (La documentación dice que el disparo debe desaparecer al "alcanzar" el límite superior)
+                this.shot.die(); // CAMBIO: sustituir "deaths++" por la llamada al método die()
             } else {
                 this.shot.setY(y);
-
             }
         }
     }
