@@ -508,7 +508,7 @@ public class Board extends JPanel {
 
                     var ii = new ImageIcon(explImg);
                     this.player.setImage(ii.getImage());
-                    this.shot.setDying(true);
+                    this.player.setDying(true); // Llamado a setDying desde player en vez de desde shot
                     bomb.setDestroyed(true);
                 }
             }
