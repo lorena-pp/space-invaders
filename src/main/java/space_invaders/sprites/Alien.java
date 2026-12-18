@@ -140,13 +140,34 @@ public class Alien extends Sprite {
 
             setDestroyed(true);
 
-            if (x<= Commons.BOARD_WIDTH && y<= Commons.BOARD_HEIGHT) {
+            /*if (x<= Commons.BOARD_WIDTH && y<= Commons.BOARD_HEIGHT) {
                 this.x += x;
                 this.y += y;
             } else
             {
-                this.x = Commons.BOARD_WIDTH;
-                this.y = Commons.BOARD_HEIGHT;
+                this.x = Board.X_MAX;
+                this.y = Board.Y_MAX;
+            }
+
+            LO QUE HABIA HECHO ANTES NO TIENE NADA QUE VER CON LO QUE DEBERÍA SER, ASÍ QUE DIRECTAMENTE
+            PONGO AQUI EL CODIGO ANTERIOR Y EL NUEVO ESTÁ JUSTO DEBAJO. PRIMERO SE HACE LAS ASIGNACIONES DE X EN
+            FUNCION DE LA ENTRADA Y LUEGO LAS DE Y
+            */
+
+            if (x<= Board.X_MAX && x>=Board.X_MIN) {
+                this.x = x;
+            } else if (x < Board.X_MIN) {
+                this.x = Board.X_MIN;
+            } else {
+                this.x = Board.X_MAX;
+            }
+
+            if (y<= Board.Y_MAX && y>=Board.Y_MIN) {
+                this.y = y;
+            } else if (y < Board.Y_MIN) {
+                this.y = Board.Y_MIN;
+            } else {
+                this.y = Board.Y_MAX;
             }
 
             var bombImg = "src/main/resources/images/bomb.png";
