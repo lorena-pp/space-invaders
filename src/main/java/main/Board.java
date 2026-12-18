@@ -403,7 +403,7 @@ public class Board extends JPanel {
 
             int x = alien.getX();
 
-            if (x >= Commons.BOARD_WIDTH - Commons.BORDER_RIGHT && direction != -1) {
+            if (x >= X_MAX && direction != -1) {
 
                 direction = -1;
 
@@ -416,7 +416,7 @@ public class Board extends JPanel {
                 }
             }
 
-            if (x <= Commons.BORDER_LEFT && direction != 1) { //CAMBIADO LOS CARÁCTERES "!=" POR "<="
+            if (x <= X_MIN && direction != 1) { //CAMBIADO LOS CARÁCTERES "!=" POR "<="
 
                 direction = 1;
 
@@ -440,7 +440,7 @@ public class Board extends JPanel {
 
                 int y = alien.getY();
 
-                if (y > Commons.GROUND - Commons.ALIEN_HEIGHT) { //CAMBIADO EL CARÁCTER "*" POR "-"
+                if (y >= Commons.GROUND - Commons.ALIEN_HEIGHT) { // CAMBIADO EL CARÁCTER "*" POR "-" y cambiado > a >=
                     inGame = false;
                     message = "Invasion!";
                 }
