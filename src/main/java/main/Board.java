@@ -110,10 +110,10 @@ public class Board extends JPanel {
         d = new Dimension(Commons.BOARD_WIDTH, Commons.BOARD_HEIGHT);
         setBackground(Color.black);
 
+        gameInit(); //Intercambiado el orden de gameInit(), para que se llame antes que las dos llamadas del timer.
+
         timer = new Timer(Commons.DELAY, new GameCycle());
         timer.start();
-
-        gameInit();
     }
 
     /**
