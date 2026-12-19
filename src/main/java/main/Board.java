@@ -95,9 +95,8 @@ public class Board extends JPanel {
      * y comienza la partida llamando a {@link #initBoard()} y {@link #gameInit()}.
      */
     public Board() {
-
         initBoard();
-        gameInit();
+        //Se ha borrado la llamada de gameInit() porque ya se hace dentro de initBoard()
     }
 
     /**
