@@ -16,6 +16,8 @@ import static org.mockito.Mockito.mockConstruction;
 public class BoardIntegrationTest {
 
     public static final int TOTAL_ALIENS = Commons.ALIEN_ROWS * Commons.ALIEN_COLUMNS;
+    public static final int PLAYER_X = Commons.BOARD_WIDTH / 2;
+    public static final int PLAYER_Y = Commons.GROUND - 10;
 
     Board board;
 
@@ -37,8 +39,8 @@ public class BoardIntegrationTest {
 
             board = new Board();
 
-            assertEquals(1, mockedPlayer.constructed().size(), "Debe crearse exactamente 1 Player");
-            assertEquals(1, mockedShot.constructed().size(), "Debe crearse exactamente 1 Shot");
+            assertSame(mockedPlayer.constructed().getFirst(), board.getPlayer());
+            assertSame(mockedShot.constructed().getFirst(), board.getShot());
 
             List<Alien> alienList = board.getAliens();
             assertEquals(TOTAL_ALIENS, alienList.size());
@@ -61,6 +63,20 @@ public class BoardIntegrationTest {
                     index++;
                 }
             }
+        }
+    }
+
+    @Test
+    void gameInit_IT_playerReal(){
+        try (MockedConstruction<Alien> ignored = mockConstruction(Alien.class);
+             MockedConstruction<Shot> ignored2 = mockConstruction(Shot.class)) {
+
+            board = new Board();
+            Player player = board.getPlayer();
+
+            assertNotNull(player);
+            assertEquals(PLAYER_X, player.getX());
+            assertEquals(PLAYER_Y, player.getY());
         }
     }
 
