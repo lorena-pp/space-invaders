@@ -1,6 +1,7 @@
 package space_invaders.sprites;
 
 import main.Board;
+import main.Commons;
 
 import javax.swing.ImageIcon;
 import java.awt.event.KeyEvent;
@@ -44,10 +45,10 @@ public class Player extends Sprite {
         width = ii.getImage().getWidth(null);
         setImage(ii.getImage());
 
-        int START_X = 179;
+        int START_X = Commons.BOARD_HEIGHT/2;
         setX(START_X);
 
-        int START_Y = 280;
+        int START_Y = Commons.GROUND - 10;
         setY(START_Y);
     }
     /*
