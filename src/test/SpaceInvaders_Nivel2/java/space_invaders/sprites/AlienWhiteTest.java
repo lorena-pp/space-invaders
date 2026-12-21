@@ -1,7 +1,13 @@
 package space_invaders.sprites;
 
 import main.Commons;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,37 +32,20 @@ public class AlienWhiteTest {
     public static final int MOV_DER = 1;
     public static final int MOV_IZQ = -MOV_DER;
 
-    @Test
-    public void IT_01_InitAlien_CaminoA() {
-        new Alien(Commons.ALIEN_INIT_X, Commons.ALIEN_INIT_Y);
-
-        assertTrue(true);
+    static Stream<Arguments> initAlien_casosDePrueba_CB() {
+        return Stream.of(
+                Arguments.of("CB-01", X_NOMINAL, Y_NOMINAL),
+                Arguments.of("CB-02", X_NOMINAL, Y_MIN_MENOS),
+                Arguments.of("CB-03", X_NOMINAL, Y_MAX_MAS),
+                Arguments.of("CB-04", X_MIN_MENOS, Y_MAX_MENOS),
+                Arguments.of("CB-05", X_MAX_MAS, Y_MAX)
+        );
     }
 
-    @Test
-    public void initAliens_CaminoB() {
-        new Alien(Commons.BOARD_WIDTH+1, Commons.ALIEN_INIT_Y);
-
-        assertTrue(true);
-    }
-
-    @Test
-    public void initAliens_CaminoC() {
-        new Alien(-1, Commons.ALIEN_INIT_Y);
-
-        assertTrue(true);
-    }
-
-    @Test
-    public void initAliens_CaminoD() {
-        new Alien(Commons.ALIEN_INIT_X, Y_MAX_MAS);
-
-        assertTrue(true);
-    }
-
-    @Test
-    public void initAliens_CaminoE() {
-        new Alien(Commons.ALIEN_INIT_X, Y_MIN_MENOS);
+    @ParameterizedTest(name = "{0}: entrada=({1}, {2})")
+    @MethodSource("initAlien_casosDePrueba_CB")
+    void initAlien_WhiteBoxTest(String id, int x, int y){
+        new Alien(x, y);
 
         assertTrue(true);
     }
