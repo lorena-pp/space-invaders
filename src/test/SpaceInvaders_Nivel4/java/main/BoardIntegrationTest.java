@@ -133,4 +133,23 @@ public class BoardIntegrationTest {
             }
         }
     }
+
+    @Test
+    void gameInit_IT_ordenDeLlamadas() {
+        List<String> orden = new ArrayList<>();
+
+        try (MockedConstruction<Alien> aliens = mockConstruction(Alien.class, (m, c) -> orden.add("msg1"));
+             MockedConstruction<Player> player = mockConstruction(Player.class, (m, c) -> orden.add("msg3"));
+             MockedConstruction<Shot> shot = mockConstruction(Shot.class, (m, c) -> orden.add("msg4"))) {
+
+            crearBoard();
+
+            assertEquals(TOTAL_ALIENS + 2, orden.size()); // 24 msg1 + msg3 + msg4
+            for (int i = 0; i < TOTAL_ALIENS; i++) {
+                assertEquals("msg1", orden.get(i)); // [GI3, GI4, GI5]*
+            }
+            assertEquals("msg3", orden.get(TOTAL_ALIENS)); // new Player()
+            assertEquals("msg4", orden.get(TOTAL_ALIENS + 1)); // new Shot()
+        }
+    }
 }
