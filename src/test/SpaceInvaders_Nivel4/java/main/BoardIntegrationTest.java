@@ -1,13 +1,12 @@
 package main;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
 import org.mockito.MockedConstruction;
 import space_invaders.sprites.Alien;
 import space_invaders.sprites.Player;
 import space_invaders.sprites.Shot;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,29 +14,37 @@ import static org.mockito.Mockito.mockConstruction;
 
 public class BoardIntegrationTest {
 
-    public static final int TOTAL_ALIENS = Commons.ALIEN_ROWS * Commons.ALIEN_COLUMNS;
+    public static final int FILAS = Commons.ALIEN_ROWS;
+    public static final int COLUMNAS = Commons.ALIEN_COLUMNS;
+    public static final int TOTAL_ALIENS = FILAS * COLUMNAS;
+
+    public static final int FILA_MIN = 0;
+    public static final int FILA_MAX = FILAS - 1;
+    public static final int COL_MIN = 0;
+    public static final int COL_MAX = COLUMNAS - 1;
+
+    public static final int X_COL_MIN = Commons.ALIEN_INIT_X;
+    public static final int Y_FILA_MIN = Commons.ALIEN_INIT_Y;
+    public static final int SEPARACION = Commons.ALIEN_SEPARATOR;
+
     public static final int PLAYER_X = Commons.BOARD_WIDTH / 2;
     public static final int PLAYER_Y = Commons.GROUND - 10;
 
     Board board;
 
-    @Mock
-    Player playerMock;
-
-    @Mock
-    Shot shotMock;
-
-    @BeforeEach
-    void setUp(){
-        board = null;
+    private static Board crearBoard() {
+        Board board = new Board();
+        board.getTimer().stop();
+        return board;
     }
 
+    // gameInit -> initAlien (-> initBomb): msg1 / ret1 y msg2 / ret2
     @Test
     void gameInit_IT_initAlienReal() {
         try (MockedConstruction<Player> mockedPlayer = mockConstruction(Player.class);
              MockedConstruction<Shot> mockedShot = mockConstruction(Shot.class)) {
 
-            board = new Board();
+            board = crearBoard();
 
             assertSame(mockedPlayer.constructed().getFirst(), board.getPlayer());
             assertSame(mockedShot.constructed().getFirst(), board.getShot());
@@ -49,12 +56,13 @@ public class BoardIntegrationTest {
         }
     }
 
+    // gameInit -> initPlayer: msg3 / ret3, ruta <IP1, IP2, IP4>
     @Test
-    void gameInit_IT_playerReal(){
+    void gameInit_IT_playerReal() {
         try (MockedConstruction<Alien> ignored = mockConstruction(Alien.class);
              MockedConstruction<Shot> ignored2 = mockConstruction(Shot.class)) {
 
-            board = new Board();
+            board = crearBoard();
             Player player = board.getPlayer();
 
             assertNotNull(player);
@@ -63,12 +71,13 @@ public class BoardIntegrationTest {
         }
     }
 
+    // gameInit -> Shot(): msg4 / ret4
     @Test
-    void gameInit_IT_shotReal(){
+    void gameInit_IT_shotReal() {
         try (MockedConstruction<Alien> ignored = mockConstruction(Alien.class);
              MockedConstruction<Player> ignored2 = mockConstruction(Player.class)) {
 
-            board = new Board();
+            board = crearBoard();
             Shot shot = board.getShot();
 
             assertNotNull(shot);
@@ -78,51 +87,50 @@ public class BoardIntegrationTest {
     @Test
     void gameInit_IT_todoReal() {
         // Sin mockConstruction: Board instancia Player, Shot y los 24 Alien (con sus Bomb) reales
-        board = new Board();
+        board = crearBoard();
 
         Player player = board.getPlayer();
         Shot shot = board.getShot();
         List<Alien> alienList = board.getAliens();
 
         assertAll("Integración completa de gameInit() con objetos reales",
-                // 1. Integración Board -> Player
+                // 1. Board -> Player: msg3 / ret3
                 () -> assertNotNull(player, "El jugador debe inicializarse"),
                 () -> assertEquals(PLAYER_X, player.getX(), "X inicial del jugador incorrecta"),
                 () -> assertEquals(PLAYER_Y, player.getY(), "Y inicial del jugador incorrecta"),
                 () -> assertTrue(player.isVisible(), "El jugador debe iniciar visible"),
 
-                // 2. Integración Board -> Shot
+                // 2. Board -> Shot: msg4 / ret4
                 () -> assertNotNull(shot, "El disparo debe inicializarse"),
 
-                // 3. Integración Board -> Alien -> Bomb
-                () -> assertNotNull(alienList, "La lista de aliens debe inicializarse"),
-                () -> assertEquals(TOTAL_ALIENS, alienList.size(), "Número total de aliens incorrecto")
+                // 3. Board -> Alien: msg1 / ret1
+                () -> assertNotNull(alienList, "La lista de aliens debe inicializarse")
         );
 
-        // 4. Verificación detallada de cada Alien real y su Bomb real
+        // 4. msg1 / ret1 y msg2 / ret2: cada Alien real y su Bomb real
         verificarFormacionAliens(alienList);
     }
 
     private void verificarFormacionAliens(List<Alien> alienList) {
-        int index = 0;
-        for (int i = 0; i < Commons.ALIEN_ROWS; i++) {
-            for (int j = 0; j < Commons.ALIEN_COLUMNS; j++) {
-                Alien alien = alienList.get(index);
-                int xEsperada = Commons.ALIEN_INIT_X + Commons.ALIEN_SEPARATOR * j;
-                int yEsperada = Commons.ALIEN_INIT_Y + Commons.ALIEN_SEPARATOR * i;
+        assertEquals(TOTAL_ALIENS, alienList.size(), "Número total de aliens incorrecto");
 
-                int finalIdx = index;
-                assertAll("Alien #" + finalIdx + " en fila " + i + ", col " + j,
-                        () -> assertEquals(xEsperada, alien.getX(), "X incorrecta en alien #" + finalIdx),
-                        () -> assertEquals(yEsperada, alien.getY(), "Y incorrecta en alien #" + finalIdx),
-                        () -> assertNotNull(alien.getBomb(), "La bomba no puede ser null en alien #" + finalIdx),
-                        () -> assertEquals(xEsperada, alien.getBomb().getX(), "X de bomba incorrecta #" + finalIdx),
-                        () -> assertEquals(yEsperada, alien.getBomb().getY(), "Y de bomba incorrecta #" + finalIdx),
-                        () -> assertTrue(alien.isVisible(), "El alien #" + finalIdx + " debe iniciar visible")
+        for (int i = FILA_MIN; i <= FILA_MAX; i++) {
+            for (int j = COL_MIN; j <= COL_MAX; j++) {
+                int idx = i * COLUMNAS + j;
+                Alien alien = alienList.get(idx);
+                int xEsperada = X_COL_MIN + SEPARACION * j;
+                int yEsperada = Y_FILA_MIN + SEPARACION * i;
+
+                assertAll("Alien #" + idx + " en fila " + i + ", col " + j,
+                        () -> assertEquals(xEsperada, alien.getX(), "X incorrecta en alien #" + idx),
+                        () -> assertEquals(yEsperada, alien.getY(), "Y incorrecta en alien #" + idx),
+                        () -> assertNotNull(alien.getBomb(), "La bomba no puede ser null en alien #" + idx),
+                        () -> assertEquals(xEsperada, alien.getBomb().getX(), "X de bomba incorrecta #" + idx),
+                        () -> assertEquals(yEsperada, alien.getBomb().getY(), "Y de bomba incorrecta #" + idx),
+                        () -> assertTrue(alien.getBomb().isDestroyed(), "La bomba #" + idx + " debe nacer inactiva"),
+                        () -> assertTrue(alien.isVisible(), "El alien #" + idx + " debe iniciar visible")
                 );
-                index++;
             }
         }
     }
-
 }
