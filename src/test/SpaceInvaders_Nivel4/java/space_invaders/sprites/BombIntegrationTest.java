@@ -1,4 +1,4 @@
-package space_invaders.sprite;
+package space_invaders.sprites;
 
 public class BombIntegrationTest {
 }
