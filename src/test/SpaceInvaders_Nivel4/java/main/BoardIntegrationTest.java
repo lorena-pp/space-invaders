@@ -80,4 +80,16 @@ public class BoardIntegrationTest {
         }
     }
 
+    @Test
+    void gameInit_IT_shotReal(){
+        try (MockedConstruction<Alien> ignored = mockConstruction(Alien.class);
+             MockedConstruction<Player> ignored2 = mockConstruction(Player.class)) {
+
+            board = new Board();
+            Shot shot = board.getShot();
+
+            assertNotNull(shot);
+        }
+    }
+
 }
