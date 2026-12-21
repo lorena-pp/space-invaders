@@ -51,7 +51,7 @@ public class AlienIntegrationTest {
 
     @ParameterizedTest(name = "{0}: entrada=({1}, {2}) -> esperado=({3}, {4})")
     @MethodSource("initAlien_casosDePrueba_IT")
-    void initAlien_WhiteBoxTest(String id, int alienX, int alienY, int expectedBombX, int expectedBombY){
+    void initAlien_IT(String id, int alienX, int alienY, int expectedBombX, int expectedBombY){
         alien = new Alien(alienX, alienY);
         bomb = alien.getBomb();
 
