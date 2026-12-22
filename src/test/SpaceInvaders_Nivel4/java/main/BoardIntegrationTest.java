@@ -175,13 +175,13 @@ public class BoardIntegrationTest {
         update.invoke(board);
     }
 
-    private static Board crearBoardUpdate(Player player, Shot shot, List<Alien> aliens) {
+    private static Board crearBoardUpdate(Player player, Shot shot, List<Alien> aliens, int direccion, int deaths) {
         Board board = crearBoard();
         board.setPlayer(player);
         board.setShot(shot);
         board.setAliens(aliens);
-        board.setDirection(DIRECCION_IZQ);
-        board.setDeaths(0); // <U1, U3>
+        board.setDirection(direccion);
+        board.setDeaths(deaths);
         return board;
     }
 
@@ -211,7 +211,7 @@ public class BoardIntegrationTest {
     @Test
     void update_IT_path1_playerReal() throws Exception {
         Player player = crearPlayerHaciaDerecha();
-        board = crearBoardUpdate(player, mock(Shot.class), new ArrayList<>());
+        board = crearBoardUpdate(player, mock(Shot.class), new ArrayList<>(), DIRECCION_IZQ,0);
 
         ejecutarUpdate(board);
 
@@ -228,7 +228,7 @@ public class BoardIntegrationTest {
         when(alien.getX()).thenReturn(ALIEN_X);
         when(alien.getY()).thenReturn(ALIEN_Y);
         when(alien.getBomb()).thenReturn(mock(Alien.Bomb.class));
-        board = crearBoardUpdate(mock(Player.class), shot, List.of(alien));
+        board = crearBoardUpdate(mock(Player.class), shot, List.of(alien), DIRECCION_IZQ,0);
 
         ejecutarUpdate(board);
 
@@ -237,4 +237,26 @@ public class BoardIntegrationTest {
         verify(alien, never()).setDying(true); // US5 no se ejecuta
         assertEquals(0, board.getDeaths());
     }
+
+
+
+
+
+
+
+
+
+
+    @Test
+    void update_IT_path2_playerReal() throws Exception {
+        Player player = crearPlayerHaciaDerecha();
+        board = crearBoardUpdate(player, mock(Shot.class), new ArrayList<>(),0,0);
+
+        ejecutarUpdate(board);
+
+        assertEquals(PLAYER_X_FINAL, player.getX());
+        assertEquals(PLAYER_Y, player.getY());
+    }
+
+    
 }
