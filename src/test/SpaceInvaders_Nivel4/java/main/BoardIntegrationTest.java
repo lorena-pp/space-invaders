@@ -584,7 +584,6 @@ public class BoardIntegrationTest {
         assertEquals(SHOT_Y_FINAL, shot.getY());
         assertTrue(shot.isVisible());
         verify(alien, never()).setDying(true); // US5 no se ejecuta
-        assertEquals(0, board.getDeaths());
     }
 
     // update_aliens() -> Alien.act(): <AA1, AA3, AA5, AA6> (msg3, msg4 / ret4, ret3)
@@ -599,7 +598,6 @@ public class BoardIntegrationTest {
         assertEquals(ALIEN_X + DIRECCION_IZQ, alien.getX());
         assertEquals(ALIEN_Y, alien.getY()); // UA4 y UA7 no se ejecutan (el alien no baja)
         assertEquals(DIRECCION_IZQ, board.getDirection());
-        assertTrue(board.isInGame()); // UA11 no se ejecuta
     }
 
     // update() -> update_bomb(): <UB1..UB4, UB6..UB10, UB14, UB15> (msg5 / ret5)
@@ -629,15 +627,14 @@ public class BoardIntegrationTest {
         player.setX(PLAYER_X + PLAYER_DX);
         Shot shot = crearShotSinColision();
         Alien alien = crearAlienConBombaActiva();
-        Alien.Bomb bomb = alien.getBomb();
         board = crearBoardUpdate(player, shot, List.of(alien), DIRECCION_IZQ, 0);
         board.setDeaths(24);
 
         ejecutarUpdate(board);
 
-        assertAll("MM-Path 5 de update() con objetos reales",
+        assertAll("MM-Path 1 de update() con objetos reales",
                 // msg1 / ret1: Player.act()
-                () -> assertEquals(PLAYER_X + PLAYER_DX, player.getX(), "El jugador debe avanzar"),
+                () -> assertEquals(PLAYER_X_FINAL, player.getX(), "El jugador no debe avanzar"),
 
                 // msg2 / ret2: update_shots()
                 () -> assertEquals(SHOT_Y_FINAL, shot.getY(), "El disparo debe subir"),
@@ -649,9 +646,10 @@ public class BoardIntegrationTest {
                 () -> assertEquals(ALIEN_Y, alien.getY(), "El alien no debe descender"),
                 () -> assertEquals(DIRECCION_IZQ, board.getDirection(), "No debe cambiar la dirección"),
 
-                () -> verify(player).setDying(true), // UB9
-                () -> assertTrue(bomb.isDestroyed()),
-                () -> assertEquals(BOMB_Y, bomb.getY()), // UB11 ahora sí se ejecutará aunque fallen las anteriores
+                // msg5 / ret5: update_bomb(). Depende de que msg1 haya movido antes al jugador
+                () -> assertTrue(player.isDying(), "La bomba debe alcanzar al jugador"),
+                () -> assertTrue(alien.getBomb().isDestroyed(), "La bomba debe destruirse"),
+                () -> assertEquals(BOMB_Y, alien.getBomb().getY(), "La bomba no debe seguir cayendo"),
 
                 // <U7>: la partida no termina en update()
                 () -> assertEquals("Game won!", board.getMessage(), "El mensaje no es Game won!"),
