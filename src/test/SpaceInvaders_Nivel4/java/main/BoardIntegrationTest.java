@@ -11,6 +11,7 @@ import java.awt.event.KeyEvent;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -319,7 +320,7 @@ public class BoardIntegrationTest {
     @Test
     void update_IT_path2_playerReal() throws Exception {
         Player player = new Player();
-        player.setX(X_MIN);
+        player.setX(X_MIN+1);
         player.keyPressed(new KeyEvent(new java.awt.Container(), KeyEvent.KEY_PRESSED,
                 0, 0, KeyEvent.VK_LEFT, KeyEvent.CHAR_UNDEFINED));
 
@@ -366,11 +367,10 @@ public class BoardIntegrationTest {
         ArrayList<Alien> aliens = new ArrayList<>();
         aliens.add(alien);
         Alien.Bomb bomb = alien.getBomb();
-        //este test está sujeto al factor aleatorio de Commons.CHANCE
 
         board = crearBoardUpdate(mock(Player.class), mock(Shot.class), aliens,1,0);
 
-        ejecutarUpdate(board);
+        ejecutarUpdateConLanzamiento(board);
 
         assertFalse(bomb.isDestroyed(), "La bomba está destruida");
         assertTrue(bomb.isVisible(), "La bomba no es visible");
@@ -378,10 +378,17 @@ public class BoardIntegrationTest {
         assertEquals(ALIEN_Y + Commons.GO_DOWN + Commons.BOMB_SPEED, bomb.getY(), "La bomba no ha bajado");
     }
 
+    private static void ejecutarUpdateConLanzamiento(Board board) throws Exception {
+        try (MockedConstruction<Random> ignored = mockConstruction(Random.class,
+                (m, c) -> when(m.nextInt(15)).thenReturn(Commons.CHANCE))) {
+            ejecutarUpdate(board);
+        }
+    }
+
     @Test
     void update_IT_path2_todoReal() throws Exception {
         Player player = new Player();
-        player.setX(X_MIN);
+        player.setX(X_MIN+1);
         player.keyPressed(new KeyEvent(new java.awt.Container(), KeyEvent.KEY_PRESSED,
                 0, 0, KeyEvent.VK_LEFT, KeyEvent.CHAR_UNDEFINED));
         Shot shot = crearShotSinColision();
@@ -393,34 +400,24 @@ public class BoardIntegrationTest {
 
         board = crearBoardUpdate(player,shot, aliens,1,0);
 
-        ejecutarUpdate(board);
+        ejecutarUpdateConLanzamiento(board);
 
-        assertEquals(X_MIN, player.getX(), "El jugador se ha movido en la coordenada X");
-        assertEquals(PLAYER_Y, player.getY(), "El jugador se ha movido en la coordenada Y");
-        assertEquals(SHOT_Y, shot.getY(), "El disparo se ha movido");
-        assertFalse(shot.isVisible(), "El disparo es visible");
-        assertEquals(-1, board.getDirection(), "La direccion no ha cambiado");
-        assertEquals(X_MAX + board.getDirection(), alien.getX(), "El alien no se ha movido en la direccion que debería");
-        assertEquals(ALIEN_Y + Commons.GO_DOWN, alien.getY(), "El alien no ha bajado");
-        assertTrue(alien.isVisible(), "El alien no es visible");
-        assertFalse(bomb.isDestroyed(), "La bomba está destruida");  //este test está sujeto al factor aleatorio de Commons.CHANCE
-        assertTrue(bomb.isVisible(), "La bomba no es visible");
-        assertEquals(X_MAX + board.getDirection(), bomb.getX(), "La bomba se ha movido en la coordenada X");
-        assertEquals(ALIEN_Y + Commons.GO_DOWN + Commons.BOMB_SPEED, bomb.getY(), "La bomba no ha bajado");
+        assertAll("MM-Path 2 de update() con objetos reales",
+                () -> assertEquals(X_MIN, player.getX(), "El jugador se ha movido en la coordenada X"),
+                () -> assertEquals(PLAYER_Y, player.getY(), "El jugador se ha movido en la coordenada Y"),
+                () -> assertEquals(SHOT_Y, shot.getY(), "El disparo se ha movido"),
+                () -> assertFalse(shot.isVisible(), "El disparo es visible"),
+                () -> assertEquals(-1, board.getDirection(), "La direccion no ha cambiado"),
+                () -> assertEquals(X_MAX + board.getDirection(), alien.getX(), "El alien no se ha movido en la direccion que debería"),
+                () -> assertEquals(ALIEN_Y + Commons.GO_DOWN, alien.getY(), "El alien no ha bajado"),
+                () -> assertTrue(alien.isVisible(), "El alien no es visible"),
+                () -> assertFalse(bomb.isDestroyed(), "La bomba está destruida"),
+                () -> assertTrue(bomb.isVisible(), "La bomba no es visible"),
+                () -> assertEquals(X_MAX + board.getDirection(), bomb.getX(), "La bomba se ha movido en la coordenada X"),
+                () -> assertEquals(ALIEN_Y + Commons.GO_DOWN + Commons.BOMB_SPEED, bomb.getY(), "La bomba no ha bajado")
+        );
     }
-    /*
-    COMENTARIOS DE ALVARO 420, NO BORRAR DE MOMENTO PLIS
-        Shot shot = mock(Shot.class);
-        when(shot.isVisible()).thenReturn(false);
 
-        Alien alien = mock(Alien.class);
-        Alien.Bomb bomb = mock(Alien.Bomb.class);
-        when(alien.isVisible()).thenReturn(true);
-        when(alien.getX()).thenReturn(ALIEN_X);
-        when(alien.getY()).thenReturn(ALIEN_Y);
-        when(alien.getBomb()).thenReturn(bomb);
-        when(bomb.isDestroyed()).thenReturn(false);
-     */
 
     // msg1 -> msg2 -> msg4 (dentro de msg3) -> msg5
     @Test
@@ -553,6 +550,112 @@ public class BoardIntegrationTest {
                 // La partida termina por invasión
                 () -> assertFalse(board.isInGame(), "La partida debe terminar"),
                 () -> assertEquals("Invasion!", board.getMessage(), "El mensaje debe ser el de invasión")
+        );
+    }
+
+    // update() -> Player.act(): <PA1, PA2, PA4, PA6> (msg1 / ret1)
+    @Test
+    void update_IT_path5_playerReal() throws Exception {
+        Player player = new Player();
+        player.setX(PLAYER_X + PLAYER_DX);
+        board = crearBoardUpdate(player, mock(Shot.class), new ArrayList<>(), DIRECCION_IZQ,0);
+        board.setDeaths(24);
+
+        ejecutarUpdate(board);
+
+        assertEquals(PLAYER_X + PLAYER_DX, player.getX());
+        assertEquals(PLAYER_Y, player.getY());
+    }
+
+    // update() -> update_shots(): <US1, US10, [US2, US3, US4]*, US2, US6, US8, US9> (msg2 / ret2)
+    @Test
+    void update_IT_path5_shotReal() throws Exception {
+        Shot shot = crearShotSinColision();
+        Alien alien = mock(Alien.class);
+        when(alien.isVisible()).thenReturn(true);
+        when(alien.getX()).thenReturn(ALIEN_X);
+        when(alien.getY()).thenReturn(ALIEN_Y);
+        when(alien.getBomb()).thenReturn(mock(Alien.Bomb.class));
+        board = crearBoardUpdate(mock(Player.class), shot, List.of(alien), DIRECCION_IZQ,0);
+        board.setDeaths(24);
+
+        ejecutarUpdate(board);
+
+        assertEquals(SHOT_Y_FINAL, shot.getY());
+        assertTrue(shot.isVisible());
+        verify(alien, never()).setDying(true); // US5 no se ejecuta
+        assertEquals(0, board.getDeaths());
+    }
+
+    // update_aliens() -> Alien.act(): <AA1, AA3, AA5, AA6> (msg3, msg4 / ret4, ret3)
+    @Test
+    void update_IT_path5_alienReal() throws Exception {
+        Alien alien = new Alien(ALIEN_X, ALIEN_Y);
+        board = crearBoardUpdate(mock(Player.class), mock(Shot.class), List.of(alien), DIRECCION_IZQ ,0);
+        board.setDeaths(24);
+
+        ejecutarUpdate(board);
+
+        assertEquals(ALIEN_X + DIRECCION_IZQ, alien.getX());
+        assertEquals(ALIEN_Y, alien.getY()); // UA4 y UA7 no se ejecutan (el alien no baja)
+        assertEquals(DIRECCION_IZQ, board.getDirection());
+        assertTrue(board.isInGame()); // UA11 no se ejecuta
+    }
+
+    // update() -> update_bomb(): <UB1..UB4, UB6..UB10, UB14, UB15> (msg5 / ret5)
+    @Test
+    void update_IT_path5_bombReal() throws Exception {
+        Alien alien = crearAlienConBombaActiva();
+        Alien.Bomb bomb = alien.getBomb();
+
+        Player player = mock(Player.class);
+        when(player.getX()).thenReturn(PLAYER_X_FINAL);
+        when(player.getY()).thenReturn(PLAYER_Y);
+        when(player.isVisible()).thenReturn(true);
+
+        board = crearBoardUpdate(player, mock(Shot.class), List.of(alien), DIRECCION_IZQ ,0);
+        board.setDeaths(24);
+
+        ejecutarUpdate(board);
+
+        verify(player).setDying(true); // UB9
+        assertTrue(bomb.isDestroyed());
+        assertEquals(BOMB_Y, bomb.getY()); // UB11 no se ejecuta
+    }
+
+    @Test
+    void update_IT_path5_todoReal() throws Exception {
+        Player player = new Player();
+        player.setX(PLAYER_X + PLAYER_DX);
+        Shot shot = crearShotSinColision();
+        Alien alien = crearAlienConBombaActiva();
+        Alien.Bomb bomb = alien.getBomb();
+        board = crearBoardUpdate(player, shot, List.of(alien), DIRECCION_IZQ, 0);
+        board.setDeaths(24);
+
+        ejecutarUpdate(board);
+
+        assertAll("MM-Path 5 de update() con objetos reales",
+                // msg1 / ret1: Player.act()
+                () -> assertEquals(PLAYER_X + PLAYER_DX, player.getX(), "El jugador debe avanzar"),
+
+                // msg2 / ret2: update_shots()
+                () -> assertEquals(SHOT_Y_FINAL, shot.getY(), "El disparo debe subir"),
+                () -> assertTrue(shot.isVisible(), "El disparo no debe desaparecer"),
+                () -> assertFalse(alien.isDying(), "El alien no debe ser alcanzado"),
+
+                // msg3, msg4 / ret4, ret3: update_aliens() -> Alien.act()
+                () -> assertEquals(ALIEN_X + DIRECCION_IZQ, alien.getX(), "El alien debe avanzar"),
+                () -> assertEquals(ALIEN_Y, alien.getY(), "El alien no debe descender"),
+                () -> assertEquals(DIRECCION_IZQ, board.getDirection(), "No debe cambiar la dirección"),
+
+                () -> verify(player).setDying(true), // UB9
+                () -> assertTrue(bomb.isDestroyed()),
+                () -> assertEquals(BOMB_Y, bomb.getY()), // UB11 ahora sí se ejecutará aunque fallen las anteriores
+
+                // <U7>: la partida no termina en update()
+                () -> assertEquals("Game won!", board.getMessage(), "El mensaje no es Game won!"),
+                () -> assertFalse(board.isInGame(), "La partida debe terminar")
         );
     }
 }
