@@ -46,6 +46,11 @@ public class BoardIntegrationTest {
     public static final int BOMB_X = PLAYER_X_FINAL + Commons.PLAYER_WIDTH;
     public static final int BOMB_Y = PLAYER_Y + 5;
 
+    public static final int X_MIN = Commons.BORDER_LEFT;
+    public static final int X_MAX = Commons.BOARD_WIDTH - Commons.BORDER_RIGHT;
+    public static final int Y_MIN = 0;
+    public static final int Y_MAX = Commons.BOARD_HEIGHT;
+
     Board board;
 
     private static Board crearBoard() {
@@ -249,14 +254,107 @@ public class BoardIntegrationTest {
 
     @Test
     void update_IT_path2_playerReal() throws Exception {
-        Player player = crearPlayerHaciaDerecha();
-        board = crearBoardUpdate(player, mock(Shot.class), new ArrayList<>(),0,0);
+        Player player = new Player();
+        player.setX(X_MIN);
+        player.keyPressed(new KeyEvent(new java.awt.Container(), KeyEvent.KEY_PRESSED,
+                0, 0, KeyEvent.VK_LEFT, KeyEvent.CHAR_UNDEFINED));
+
+        board = crearBoardUpdate(player, mock(Shot.class), new ArrayList<>(),1,0);
 
         ejecutarUpdate(board);
 
-        assertEquals(PLAYER_X_FINAL, player.getX());
-        assertEquals(PLAYER_Y, player.getY());
+        assertEquals(X_MIN, player.getX(), "El jugador se ha movido en la coordenada X");
+        assertEquals(PLAYER_Y, player.getY(), "El jugador se ha movido en la coordenada Y");
     }
 
-    
+    @Test
+    void update_IT_path2_shotReal() throws Exception {
+        Shot shot = crearShotSinColision();
+        shot.die();
+
+        board = crearBoardUpdate(mock(Player.class), shot, new ArrayList<>(),1,0);
+
+        ejecutarUpdate(board);
+
+        assertEquals(SHOT_Y, shot.getY(), "El disparo se ha movido");
+        assertFalse(shot.isVisible(), "El disparo es visible");
+    }
+
+    @Test
+    void update_IT_path2_aliensReal() throws Exception {
+        Alien alien = new Alien(X_MAX, ALIEN_Y);
+        ArrayList<Alien> aliens = new ArrayList<>();
+        aliens.add(alien);
+
+        board = crearBoardUpdate(mock(Player.class), mock(Shot.class), aliens,1,0);
+
+        ejecutarUpdate(board);
+
+        assertEquals(-1, board.getDirection(), "La direccion no ha cambiado");
+        assertEquals(X_MAX + board.getDirection(), alien.getX(), "El alien no se ha movido en la direccion que debería");
+        assertEquals(ALIEN_Y + Commons.GO_DOWN, alien.getY(), "El alien no ha bajado");
+        assertTrue(alien.isVisible(), "El alien no es visible");
+    }
+
+    @Test
+    void update_IT_path2_bombReal() throws Exception {
+        Alien alien = new Alien(X_MAX, ALIEN_Y);
+        ArrayList<Alien> aliens = new ArrayList<>();
+        aliens.add(alien);
+        Alien.Bomb bomb = alien.getBomb();
+        //este test está sujeto al factor aleatorio de Commons.CHANCE
+
+        board = crearBoardUpdate(mock(Player.class), mock(Shot.class), aliens,1,0);
+
+        ejecutarUpdate(board);
+
+        assertFalse(bomb.isDestroyed(), "La bomba está destruida");
+        assertTrue(bomb.isVisible(), "La bomba no es visible");
+        assertEquals(X_MAX + board.getDirection(), bomb.getX(), "La bomba se ha movido en la coordenada X");
+        assertEquals(ALIEN_Y + Commons.GO_DOWN + Commons.BOMB_SPEED, bomb.getY(), "La bomba no ha bajado");
+    }
+
+    @Test
+    void update_IT_path2_todoReal() throws Exception {
+        Player player = new Player();
+        player.setX(X_MIN);
+        player.keyPressed(new KeyEvent(new java.awt.Container(), KeyEvent.KEY_PRESSED,
+                0, 0, KeyEvent.VK_LEFT, KeyEvent.CHAR_UNDEFINED));
+        Shot shot = crearShotSinColision();
+        shot.die();
+        Alien alien = new Alien(X_MAX, ALIEN_Y);
+        ArrayList<Alien> aliens = new ArrayList<>();
+        aliens.add(alien);
+        Alien.Bomb bomb = alien.getBomb();
+
+        board = crearBoardUpdate(player,shot, aliens,1,0);
+
+        ejecutarUpdate(board);
+
+        assertEquals(X_MIN, player.getX(), "El jugador se ha movido en la coordenada X");
+        assertEquals(PLAYER_Y, player.getY(), "El jugador se ha movido en la coordenada Y");
+        assertEquals(SHOT_Y, shot.getY(), "El disparo se ha movido");
+        assertFalse(shot.isVisible(), "El disparo es visible");
+        assertEquals(-1, board.getDirection(), "La direccion no ha cambiado");
+        assertEquals(X_MAX + board.getDirection(), alien.getX(), "El alien no se ha movido en la direccion que debería");
+        assertEquals(ALIEN_Y + Commons.GO_DOWN, alien.getY(), "El alien no ha bajado");
+        assertTrue(alien.isVisible(), "El alien no es visible");
+        assertFalse(bomb.isDestroyed(), "La bomba está destruida");  //este test está sujeto al factor aleatorio de Commons.CHANCE
+        assertTrue(bomb.isVisible(), "La bomba no es visible");
+        assertEquals(X_MAX + board.getDirection(), bomb.getX(), "La bomba se ha movido en la coordenada X");
+        assertEquals(ALIEN_Y + Commons.GO_DOWN + Commons.BOMB_SPEED, bomb.getY(), "La bomba no ha bajado");
+    }
+    /*
+    COMENTARIOS DE ALVARO 420, NO BORRAR DE MOMENTO PLIS
+        Shot shot = mock(Shot.class);
+        when(shot.isVisible()).thenReturn(false);
+
+        Alien alien = mock(Alien.class);
+        Alien.Bomb bomb = mock(Alien.Bomb.class);
+        when(alien.isVisible()).thenReturn(true);
+        when(alien.getX()).thenReturn(ALIEN_X);
+        when(alien.getY()).thenReturn(ALIEN_Y);
+        when(alien.getBomb()).thenReturn(bomb);
+        when(bomb.isDestroyed()).thenReturn(false);
+     */
 }
