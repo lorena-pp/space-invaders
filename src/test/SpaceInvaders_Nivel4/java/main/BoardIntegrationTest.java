@@ -52,6 +52,10 @@ public class BoardIntegrationTest {
     public static final int Y_MIN = 0;
     public static final int Y_MAX = Commons.BOARD_HEIGHT;
 
+    // A un solo ciclo de la zona de invasion y del suelo, respectivamente
+    public static final int ALIEN_Y_INVASION = Commons.GROUND - Commons.ALIEN_HEIGHT - Commons.GO_DOWN;
+    public static final int BOMB_Y_SUELO = Commons.GROUND - Commons.BOMB_HEIGHT - Commons.BOMB_SPEED;
+
     Board board;
 
     private static Board crearBoard() {
@@ -437,5 +441,118 @@ public class BoardIntegrationTest {
         orden.verify(shot).isVisible(); // msg2: update_shots()
         orden.verify(alien).act(DIRECCION_IZQ); // msg3 -> msg4: update_aliens() -> Alien.act()
         orden.verify(alien).getBomb(); // msg5: update_bomb()
+    }
+
+    @Test
+    void update_IT_path3_playerReal() throws Exception {
+        Player player = crearPlayerHaciaDerecha();
+        player.setX(X_MAX);
+
+        board = crearBoardUpdate(player, mock(Shot.class), new ArrayList<>(), DIRECCION_IZQ, 0);
+
+        ejecutarUpdate(board);
+
+        assertEquals(X_MAX, player.getX(), "El jugador ha sobrepasado el límite derecho");
+        assertEquals(PLAYER_Y, player.getY(), "El jugador se ha movido en la coordenada Y");
+    }
+
+    @Test
+    void update_IT_path3_shotReal() throws Exception {
+        Shot shot = crearShotSinColision();
+        Alien alien = mock(Alien.class);
+        when(alien.isVisible()).thenReturn(true);
+        when(alien.getX()).thenReturn(SHOT_X);
+        when(alien.getY()).thenReturn(SHOT_Y);
+        when(alien.getBomb()).thenReturn(mock(Alien.Bomb.class));
+
+        board = crearBoardUpdate(mock(Player.class), shot, List.of(alien), DIRECCION_IZQ, 0);
+
+        ejecutarUpdate(board);
+
+        verify(alien).setDying(true);
+        assertEquals(1, board.getDeaths(), "No se ha contado la muerte del alien");
+        assertFalse(shot.isVisible(), "El disparo es visible");
+        assertEquals(SHOT_Y_FINAL, shot.getY(), "El disparo no ha subido");
+    }
+
+    @Test
+    void update_IT_path3_aliensReal() throws Exception {
+        Alien alien = new Alien(X_MIN, ALIEN_Y_INVASION);
+
+        board = crearBoardUpdate(mock(Player.class), mock(Shot.class), List.of(alien), DIRECCION_IZQ, 0);
+
+        ejecutarUpdate(board);
+
+        assertEquals(1, board.getDirection(), "La direccion no ha cambiado");
+        assertEquals(X_MIN + 1, alien.getX(), "El alien no se ha movido en la direccion que debería");
+        assertEquals(ALIEN_Y_INVASION + Commons.GO_DOWN, alien.getY(), "El alien no ha bajado");
+        assertFalse(board.isInGame(), "La partida no ha terminado");
+        assertEquals("Invasion!", board.getMessage(), "El mensaje de fin de partida es incorrecto");
+    }
+
+    @Test
+    void update_IT_path3_bombReal() throws Exception {
+        Alien alien = new Alien(X_MIN, ALIEN_Y_INVASION);
+        Alien.Bomb bomb = alien.getBomb();
+        bomb.setY(BOMB_Y_SUELO);
+        bomb.setDestroyed(false);
+
+        Player player = mock(Player.class);
+        when(player.getX()).thenReturn(X_MAX);
+        when(player.getY()).thenReturn(PLAYER_Y);
+        when(player.isVisible()).thenReturn(true);
+
+        board = crearBoardUpdate(player, mock(Shot.class), List.of(alien), DIRECCION_IZQ, 0);
+
+        ejecutarUpdate(board);
+
+        assertTrue(bomb.isDestroyed(), "La bomba no se ha destruido");
+        assertEquals(X_MIN, bomb.getX(), "La bomba se ha movido en la coordenada X");
+        assertEquals(BOMB_Y_SUELO + Commons.BOMB_SPEED, bomb.getY(), "La bomba no ha llegado al suelo");
+        verify(player, never()).setDying(true); // La bomba no alcanza al jugador
+    }
+
+    @Test
+    void update_IT_path3_todoReal() throws Exception {
+        Player player = crearPlayerHaciaDerecha();
+        player.setX(X_MAX);
+        Shot shot = crearShotSinColision();
+        Alien alienAlcanzado = new Alien(SHOT_X, SHOT_Y);
+        Alien alienInvasor = new Alien(X_MIN, ALIEN_Y_INVASION);
+        Alien.Bomb bomb = alienInvasor.getBomb();
+        bomb.setY(BOMB_Y_SUELO);
+        bomb.setDestroyed(false);
+
+        board = crearBoardUpdate(player, shot, List.of(alienAlcanzado, alienInvasor), DIRECCION_IZQ, 0);
+
+        ejecutarUpdate(board);
+
+        assertAll("MM-Path 3 de update() con objetos reales",
+                // msg1 / ret1: Player.act()
+                () -> assertEquals(X_MAX, player.getX(), "El jugador no debe sobrepasar el límite derecho"),
+                () -> assertEquals(PLAYER_Y, player.getY(), "El jugador no debe moverse en la coordenada Y"),
+
+                // msg2 / ret2: update_shots()
+                () -> assertTrue(alienAlcanzado.isDying(), "El alien debe ser alcanzado"),
+                () -> assertFalse(alienInvasor.isDying(), "El otro alien no debe ser alcanzado"),
+                () -> assertEquals(1, board.getDeaths(), "Debe contarse una muerte"),
+                () -> assertFalse(shot.isVisible(), "El disparo debe desaparecer"),
+                () -> assertEquals(SHOT_Y_FINAL, shot.getY(), "El disparo debe subir"),
+
+                // msg3, msg4 / ret4, ret3: update_aliens() -> Alien.act()
+                () -> assertEquals(1, board.getDirection(), "Debe invertirse la dirección"),
+                () -> assertEquals(X_MIN + 1, alienInvasor.getX(), "El alien debe avanzar hacia la derecha"),
+                () -> assertEquals(ALIEN_Y_INVASION + Commons.GO_DOWN, alienInvasor.getY(), "El alien debe descender"),
+                () -> assertEquals(SHOT_Y + Commons.GO_DOWN, alienAlcanzado.getY(), "Deben descender todos los aliens"),
+
+                // msg5 / ret5: update_bomb()
+                () -> assertTrue(bomb.isDestroyed(), "La bomba debe destruirse"),
+                () -> assertEquals(BOMB_Y_SUELO + Commons.BOMB_SPEED, bomb.getY(), "La bomba debe llegar al suelo"),
+                () -> assertFalse(player.isDying(), "La bomba no debe alcanzar al jugador"),
+
+                // La partida termina por invasión
+                () -> assertFalse(board.isInGame(), "La partida debe terminar"),
+                () -> assertEquals("Invasion!", board.getMessage(), "El mensaje debe ser el de invasión")
+        );
     }
 }
