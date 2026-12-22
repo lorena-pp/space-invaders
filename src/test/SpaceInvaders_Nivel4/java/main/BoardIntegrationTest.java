@@ -6,11 +6,13 @@ import space_invaders.sprites.Alien;
 import space_invaders.sprites.Player;
 import space_invaders.sprites.Shot;
 
+import java.awt.event.KeyEvent;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.*;
 
 public class BoardIntegrationTest {
 
@@ -29,6 +31,20 @@ public class BoardIntegrationTest {
 
     public static final int PLAYER_X = Commons.BOARD_WIDTH / 2;
     public static final int PLAYER_Y = Commons.GROUND - 10;
+
+    public static final int DIRECCION_IZQ = -1;
+    public static final int PLAYER_DX = 2;
+    public static final int PLAYER_X_FINAL = PLAYER_X + PLAYER_DX;
+
+    public static final int ALIEN_X = 150;
+    public static final int ALIEN_Y = 100;
+    public static final int SHOT_X = 100;
+    public static final int SHOT_Y = 200;
+    public static final int SHOT_Y_FINAL = SHOT_Y - Commons.SHOT_SPEED;
+
+    // Solo impacta si el jugador YA se ha movido: borde derecho de su posicion final
+    public static final int BOMB_X = PLAYER_X_FINAL + Commons.PLAYER_WIDTH;
+    public static final int BOMB_Y = PLAYER_Y + 5;
 
     Board board;
 
@@ -151,5 +167,74 @@ public class BoardIntegrationTest {
             assertEquals("msg3", orden.get(TOTAL_ALIENS)); // new Player()
             assertEquals("msg4", orden.get(TOTAL_ALIENS + 1)); // new Shot()
         }
+    }
+
+    private static void ejecutarUpdate(Board board) throws Exception {
+        Method update = Board.class.getDeclaredMethod("update");
+        update.setAccessible(true);
+        update.invoke(board);
+    }
+
+    private static Board crearBoardUpdate(Player player, Shot shot, List<Alien> aliens) {
+        Board board = crearBoard();
+        board.setPlayer(player);
+        board.setShot(shot);
+        board.setAliens(aliens);
+        board.setDirection(DIRECCION_IZQ);
+        board.setDeaths(0); // <U1, U3>
+        return board;
+    }
+
+    private static Player crearPlayerHaciaDerecha() {
+        Player player = new Player();
+        player.keyPressed(new KeyEvent(new java.awt.Container(), KeyEvent.KEY_PRESSED,
+                0, 0, KeyEvent.VK_RIGHT, KeyEvent.CHAR_UNDEFINED));
+        return player;
+    }
+
+    private static Shot crearShotSinColision() {
+        Shot shot = new Shot();
+        shot.setX(SHOT_X);
+        shot.setY(SHOT_Y);
+        return shot;
+    }
+
+    private static Alien crearAlienConBombaActiva() {
+        Alien alien = new Alien(ALIEN_X, ALIEN_Y);
+        alien.getBomb().setX(BOMB_X);
+        alien.getBomb().setY(BOMB_Y);
+        alien.getBomb().setDestroyed(false);
+        return alien;
+    }
+
+    // update() -> Player.act(): <PA1, PA2, PA4, PA6> (msg1 / ret1)
+    @Test
+    void update_IT_path1_playerReal() throws Exception {
+        Player player = crearPlayerHaciaDerecha();
+        board = crearBoardUpdate(player, mock(Shot.class), new ArrayList<>());
+
+        ejecutarUpdate(board);
+
+        assertEquals(PLAYER_X_FINAL, player.getX());
+        assertEquals(PLAYER_Y, player.getY());
+    }
+
+    // update() -> update_shots(): <US1, US10, [US2, US3, US4]*, US2, US6, US8, US9> (msg2 / ret2)
+    @Test
+    void update_IT_path1_shotReal() throws Exception {
+        Shot shot = crearShotSinColision();
+        Alien alien = mock(Alien.class);
+        when(alien.isVisible()).thenReturn(true);
+        when(alien.getX()).thenReturn(ALIEN_X);
+        when(alien.getY()).thenReturn(ALIEN_Y);
+        when(alien.getBomb()).thenReturn(mock(Alien.Bomb.class));
+        board = crearBoardUpdate(mock(Player.class), shot, List.of(alien));
+
+        ejecutarUpdate(board);
+
+        assertEquals(SHOT_Y_FINAL, shot.getY());
+        assertTrue(shot.isVisible());
+        verify(alien, never()).setDying(true); // US5 no se ejecuta
+        assertEquals(0, board.getDeaths());
     }
 }
